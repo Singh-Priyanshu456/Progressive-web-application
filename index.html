@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager PWA</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="icon" href="https://via.placeholder.com/192x192.png?text=Task" type="image/png">
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
+        <h1 class="text-2xl font-bold text-center text-indigo-600 mb-4">Task Manager</h1>
+        <div class="flex mb-4">
+            <input id="taskInput" type="text" class="flex-1 p-2 border rounded-l-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Add a new task">
+            <button id="addTask" class="bg-indigo-600 text-white p-2 rounded-r-lg hover:bg-indigo-700">Add</button>
+        </div>
+        <ul id="taskList" class="space-y-2"></ul>
+    </div>
+    <script>
+        // Load tasks from localStorage
+        function loadTasks() {
+            const tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            const taskList = document.getElementById('taskList');
+            taskList.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center p-2 bg-gray-50 rounded-lg';
+                li.innerHTML = `
+                    <span class="${task.completed ? 'line-through text-gray-500' : ''}">${task.text}</span>
+                    <div>
+                        <button onclick="toggleTask(${index})" class="text-green-500 hover:text-green-700 mr-2">${task.completed ? 'Undo' : 'Complete'}</button>
+                        <button onclick="deleteTask(${index})" class="text-red-500 hover:text-red-700">Delete</button>
+                    </div>
+                `;
+                taskList.appendChild(li);
+            });
+        }
+
+        // Add a new task
+        document.getElementById('addTask').addEventListener('click', () => {
+            const taskInput = document.getElementById('taskInput');
+            const text = taskInput.value.trim();
+            if (text) {
+                const tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+                tasks.push({ text, completed: false });
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+                taskInput.value = '';
+                loadTasks();
+            }
+        });
+
+        // Toggle task completion
+        function toggleTask(index) {
+            const tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            tasks[index].completed = !tasks[index].completed;
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            loadTasks();
+        }
+
+        // Delete a task
+        function deleteTask(index) {
+            const tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            tasks.splice(index, 1);
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            loadTasks();
+        }
+
+        // Initialize tasks
+        loadTasks();
+
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').then(reg => {
+                    console.log('Service Worker registered:', reg);
+                }).catch(err => {
+                    console.error('Service Worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>
